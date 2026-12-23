@@ -1,7 +1,6 @@
 package com.xyanisdev.projecta.ui.theme
 
 import androidx.compose.runtime.Immutable
-import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
@@ -14,5 +13,3 @@ data class ProjectASpacing(
     val large: Dp = 24.dp,
     val extraLarge: Dp = 32.dp,
 )
-
-internal val LocalProjectASpacing = staticCompositionLocalOf { ProjectASpacing() }

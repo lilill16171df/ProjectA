@@ -2,7 +2,6 @@ package com.xyanisdev.projecta.ui.theme
 
 import androidx.compose.material3.Typography
 import androidx.compose.runtime.Immutable
-import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -44,5 +43,3 @@ internal val MaterialTypography = Typography(
     bodySmall = DefaultTypography.caption,
     labelLarge = DefaultTypography.button,
 )
-
-internal val LocalProjectATypography = staticCompositionLocalOf { DefaultTypography }

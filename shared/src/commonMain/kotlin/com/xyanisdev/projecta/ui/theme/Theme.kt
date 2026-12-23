@@ -5,9 +5,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.ReadOnlyComposable
-import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
 
 // docs/DESIGN.md에는 다크 테마가 없어 같은 그린 계열로 만든 값이다.
@@ -86,36 +84,21 @@ fun ProjectATheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
     content: @Composable () -> Unit
 ) {
-    val colorScheme = if (darkTheme) DarkColorScheme else LightColorScheme
-
-    val colors = remember(colorScheme, darkTheme) { colorScheme.toProjectAColors(darkTheme) }
-
-    CompositionLocalProvider(
-        LocalProjectAColors provides colors,
-        LocalProjectATypography provides DefaultTypography,
-        LocalProjectASpacing provides ProjectASpacing()
-    ) {
-        MaterialTheme(
-            colorScheme = colorScheme,
-            typography = MaterialTypography,
-            content = content
-        )
-    }
+    MaterialTheme(
+        colorScheme = if (darkTheme) DarkColorScheme else LightColorScheme,
+        typography = MaterialTypography,
+        content = content
+    )
 }
 
+/** [ProjectATheme] 안에서 사용한다. 밖에서는 colors가 Material 기본색을 반환한다. */
 object AppTheme {
     val colors: ProjectAColors
         @Composable
         @ReadOnlyComposable
-        get() = LocalProjectAColors.current
+        get() = ProjectAColors(MaterialTheme.colorScheme)
 
-    val typography: ProjectATypography
-        @Composable
-        @ReadOnlyComposable
-        get() = LocalProjectATypography.current
+    val typography: ProjectATypography = DefaultTypography
 
-    val spacing: ProjectASpacing
-        @Composable
-        @ReadOnlyComposable
-        get() = LocalProjectASpacing.current
+    val spacing: ProjectASpacing = ProjectASpacing()
 }

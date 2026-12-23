@@ -2,8 +2,9 @@ package com.xyanisdev.projecta.ui.theme
 
 import androidx.compose.material3.ColorScheme
 import androidx.compose.runtime.Immutable
-import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
+import kotlin.jvm.JvmInline
 
 // docs/DESIGN.md 팔레트
 val BrandGreen = Color(0xFF006241)
@@ -26,39 +27,25 @@ val TextBlackSoft = Color(0x94000000)
 val ErrorRed = Color(0xFFC82014)
 val WarningYellow = Color(0xFFFBBC05)
 
+/** Material 컴포넌트와 색이 어긋나지 않도록 [ColorScheme]에서 앱 토큰을 읽는다. */
 @Immutable
-data class ProjectAColors(
-    val primary: Color,
-    val onPrimary: Color,
-    val background: Color,
-    val onBackground: Color,
-    val surface: Color,
-    val onSurface: Color,
-    val heading: Color,
-    val secondaryText: Color,
-    val accent: Color,
-    val error: Color,
-    val success: Color,
-    val warning: Color,
-)
+@JvmInline
+value class ProjectAColors internal constructor(private val scheme: ColorScheme) {
+    // 시스템 설정과 다른 테마를 강제해도 맞도록 실제 적용된 배경색으로 판단한다.
+    private val isDark: Boolean get() = scheme.background.luminance() < 0.5f
 
-/** Material 컴포넌트와 색이 어긋나지 않도록 [ColorScheme]에서 앱 토큰을 만든다. */
-internal fun ColorScheme.toProjectAColors(darkTheme: Boolean) = ProjectAColors(
-    primary = primary,
-    onPrimary = onPrimary,
-    background = background,
-    onBackground = onBackground,
+    val primary: Color get() = scheme.primary
+    val onPrimary: Color get() = scheme.onPrimary
+    val background: Color get() = scheme.background
+    val onBackground: Color get() = scheme.onBackground
+
     // 카드 배경. 라이트에서는 크림색 background 위의 흰색이다.
-    surface = surfaceContainerLow,
-    onSurface = onSurface,
-    heading = if (darkTheme) primary else BrandGreen,
-    secondaryText = onSurfaceVariant,
-    accent = secondary,
-    error = error,
-    success = if (darkTheme) Color(0xFF82D1AE) else GreenAccent,
-    warning = WarningYellow,
-)
-
-internal val LocalProjectAColors = staticCompositionLocalOf<ProjectAColors> {
-    error("ProjectATheme으로 감싸야 AppTheme.colors를 쓸 수 있다.")
+    val surface: Color get() = scheme.surfaceContainerLow
+    val onSurface: Color get() = scheme.onSurface
+    val heading: Color get() = if (isDark) scheme.primary else BrandGreen
+    val secondaryText: Color get() = scheme.onSurfaceVariant
+    val accent: Color get() = scheme.secondary
+    val error: Color get() = scheme.error
+    val success: Color get() = if (isDark) Color(0xFF82D1AE) else GreenAccent
+    val warning: Color get() = WarningYellow
 }
