@@ -24,4 +24,5 @@ dependencyResolutionManagement {
 
 rootProject.name = "ProjectA"
 include(":app")
+include(":shared")
  

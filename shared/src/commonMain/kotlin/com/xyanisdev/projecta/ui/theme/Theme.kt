@@ -1,15 +1,11 @@
 package com.xyanisdev.projecta.ui.theme
 
-import android.app.Activity
-import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
-import androidx.compose.material3.dynamicDarkColorScheme
-import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.platform.LocalContext
 
 private val DarkColorScheme = darkColorScheme(
     primary = Purple80,
@@ -33,6 +29,10 @@ private val LightColorScheme = lightColorScheme(
     */
 )
 
+/** 다이내믹 컬러를 지원하지 않는 플랫폼이나 OS 버전에서는 null을 반환한다. */
+@Composable
+internal expect fun dynamicColorSchemeOrNull(darkTheme: Boolean): ColorScheme?
+
 @Composable
 fun ProjectATheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
@@ -40,17 +40,8 @@ fun ProjectATheme(
     dynamicColor: Boolean = true,
     content: @Composable () -> Unit
 ) {
-    val colorScheme = when {
-        dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
-            val context = LocalContext.current
-            if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(
-                context
-            )
-        }
-
-        darkTheme -> DarkColorScheme
-        else -> LightColorScheme
-    }
+    val dynamicColorScheme = if (dynamicColor) dynamicColorSchemeOrNull(darkTheme) else null
+    val colorScheme = dynamicColorScheme ?: if (darkTheme) DarkColorScheme else LightColorScheme
 
     MaterialTheme(
         colorScheme = colorScheme,
