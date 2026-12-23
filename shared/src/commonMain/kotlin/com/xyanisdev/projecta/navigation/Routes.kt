@@ -14,6 +14,9 @@ data object PantryRoute : NavKey
 data object RecipesRoute : NavKey
 
 @Serializable
+data object BookmarksRoute : NavKey
+
+@Serializable
 data class RecipeDetailRoute(val recipeId: String, val servings: Int) : NavKey
 
 @Serializable
@@ -25,6 +28,7 @@ val NavSavedStateConfiguration = SavedStateConfiguration {
         polymorphic(NavKey::class) {
             subclass(PantryRoute::class)
             subclass(RecipesRoute::class)
+            subclass(BookmarksRoute::class)
             subclass(RecipeDetailRoute::class)
             subclass(CookingRoute::class)
         }

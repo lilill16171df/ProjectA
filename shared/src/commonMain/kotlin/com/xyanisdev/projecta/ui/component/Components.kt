@@ -235,7 +235,8 @@ fun AmountRow(
 @Composable
 fun ScreenTopBar(
     title: String,
-    onBack: () -> Unit,
+    /** 탭 화면처럼 돌아갈 곳이 없으면 null. */
+    onBack: (() -> Unit)?,
     modifier: Modifier = Modifier,
     close: Boolean = false,
     action: @Composable () -> Unit = {},
@@ -249,16 +250,21 @@ fun ScreenTopBar(
             .padding(horizontal = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        IconButton(onClick = onBack) {
-            Icon(
-                imageVector = if (close) AppIcons.Close else AppIcons.Back,
-                contentDescription = if (close) "닫기" else "뒤로",
-                tint = AppTheme.colors.onBackground,
-            )
+        if (onBack != null) {
+            IconButton(onClick = onBack) {
+                Icon(
+                    imageVector = if (close) AppIcons.Close else AppIcons.Back,
+                    contentDescription = if (close) "닫기" else "뒤로",
+                    tint = AppTheme.colors.onBackground,
+                )
+            }
         }
         Text(
             text = title,
-            modifier = Modifier.weight(1f).semantics { heading() },
+            modifier = Modifier
+                .weight(1f)
+                .padding(start = if (onBack == null) 12.dp else 0.dp)
+                .semantics { heading() },
             style = AppTheme.typography.h1,
             color = AppTheme.colors.heading,
             maxLines = 1,

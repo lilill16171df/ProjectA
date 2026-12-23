@@ -15,6 +15,8 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconToggleButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -28,6 +30,7 @@ import androidx.lifecycle.compose.dropUnlessResumed
 import com.xyanisdev.projecta.domain.RecipePlan
 import com.xyanisdev.projecta.ui.component.AmountRow
 import com.xyanisdev.projecta.ui.component.AppCard
+import com.xyanisdev.projecta.ui.component.AppIcons
 import com.xyanisdev.projecta.ui.component.BottomActionBar
 import com.xyanisdev.projecta.ui.component.ContentMaxWidth
 import com.xyanisdev.projecta.ui.component.CountStepper
@@ -53,7 +56,13 @@ fun RecipeDetailScreen(
     Scaffold(
         containerColor = AppTheme.colors.background,
         contentWindowInsets = WindowInsets.safeDrawing,
-        topBar = { ScreenTopBar(plan?.recipe?.name.orEmpty(), dropUnlessResumed(block = onBack)) },
+        topBar = {
+            ScreenTopBar(
+                title = plan?.recipe?.name.orEmpty(),
+                onBack = dropUnlessResumed(block = onBack),
+                action = { state?.let { BookmarkButton(it.isBookmarked, viewModel::toggleBookmark) } },
+            )
+        },
         bottomBar = {
             if (plan != null) {
                 BottomActionBar {
@@ -112,6 +121,17 @@ fun RecipeDetailScreen(
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun BookmarkButton(bookmarked: Boolean, onToggle: () -> Unit) {
+    IconToggleButton(checked = bookmarked, onCheckedChange = { onToggle() }) {
+        Icon(
+            if (bookmarked) AppIcons.Bookmark else AppIcons.BookmarkBorder,
+            contentDescription = "북마크",
+            tint = if (bookmarked) AppTheme.colors.primary else AppTheme.colors.onBackground,
+        )
     }
 }
 

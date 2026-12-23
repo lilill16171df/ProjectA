@@ -10,11 +10,13 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.lazy.grid.GridCells
@@ -71,7 +73,7 @@ import com.xyanisdev.projecta.ui.theme.AppTheme
 import kotlinx.coroutines.launch
 
 @Composable
-fun PantryScreen(viewModel: PantryViewModel, onShowRecipes: () -> Unit) {
+fun PantryScreen(viewModel: PantryViewModel, onShowRecipes: () -> Unit, tabBar: @Composable () -> Unit) {
     val items by viewModel.items.collectAsState()
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
@@ -95,7 +97,7 @@ fun PantryScreen(viewModel: PantryViewModel, onShowRecipes: () -> Unit) {
         if (result == SnackbarResult.ActionPerformed) viewModel.undoRemove() else viewModel.forgetRemoved()
     }
 
-    // 키보드가 올라오면 좁은 화면에서 입력칸이 보이도록 하단 버튼을 숨긴다.
+    // 키보드가 올라오면 좁은 화면에서 입력칸이 보이도록 하단 버튼과 탭을 숨긴다.
     val ime = WindowInsets.ime
     val density = LocalDensity.current
     val imeVisible by remember(ime, density) { derivedStateOf { ime.getBottom(density) > 0 } }
@@ -105,13 +107,21 @@ fun PantryScreen(viewModel: PantryViewModel, onShowRecipes: () -> Unit) {
         contentWindowInsets = WindowInsets.safeDrawing,
         snackbarHost = { SnackbarHost(snackbar) },
         bottomBar = {
-            if (items.isNotEmpty() && !imeVisible) {
-                BottomActionBar {
-                    PillButton(
-                        text = "이 재료로 레시피 찾기",
-                        onClick = dropUnlessResumed(block = onShowRecipes),
-                        modifier = Modifier.fillMaxWidth(),
-                    )
+            if (!imeVisible) {
+                Column {
+                    if (items.isNotEmpty()) {
+                        // 시스템 바 여백은 아래의 탭이 차지한다.
+                        BottomActionBar(
+                            Modifier.consumeWindowInsets(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom))
+                        ) {
+                            PillButton(
+                                text = "이 재료로 레시피 찾기",
+                                onClick = dropUnlessResumed(block = onShowRecipes),
+                                modifier = Modifier.fillMaxWidth(),
+                            )
+                        }
+                    }
+                    tabBar()
                 }
             }
         },

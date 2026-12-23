@@ -2,17 +2,13 @@ package com.xyanisdev.projecta.feature.recipes
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.lazy.grid.GridCells
@@ -34,22 +30,20 @@ import androidx.lifecycle.compose.dropUnlessResumed
 import com.xyanisdev.projecta.domain.MAX_SERVINGS
 import com.xyanisdev.projecta.domain.MealCourse
 import com.xyanisdev.projecta.domain.RecipePlan
-import com.xyanisdev.projecta.domain.usedPercent
-import com.xyanisdev.projecta.ui.component.AppCard
 import com.xyanisdev.projecta.ui.component.CountStepper
 import com.xyanisdev.projecta.ui.component.FeatureBand
 import com.xyanisdev.projecta.ui.component.PillButton
+import com.xyanisdev.projecta.ui.component.RecipeCard
 import com.xyanisdev.projecta.ui.component.ScreenTopBar
 import com.xyanisdev.projecta.ui.component.SectionTitle
-import com.xyanisdev.projecta.ui.component.Tag
-import com.xyanisdev.projecta.ui.component.minutesText
 import com.xyanisdev.projecta.ui.theme.AppTheme
 
 @Composable
 fun RecipesScreen(
     viewModel: RecipesViewModel,
-    onBack: () -> Unit,
+    onAddIngredients: () -> Unit,
     onOpenRecipe: (recipeId: String, servings: Int) -> Unit,
+    tabBar: @Composable () -> Unit,
 ) {
     val state by viewModel.uiState.collectAsState()
     val suggestions = state.suggestions
@@ -59,10 +53,11 @@ fun RecipesScreen(
     Scaffold(
         containerColor = AppTheme.colors.background,
         contentWindowInsets = WindowInsets.safeDrawing,
-        topBar = { ScreenTopBar("추천 레시피", dropUnlessResumed(block = onBack)) },
+        topBar = { ScreenTopBar("추천 레시피", onBack = null) },
+        bottomBar = tabBar,
     ) { innerPadding ->
         if (suggestions.cookable.isEmpty() && suggestions.almost.isEmpty()) {
-            NoRecipes(onBack, Modifier.padding(innerPadding))
+            NoRecipes(state.pantry.isEmpty(), onAddIngredients, Modifier.padding(innerPadding))
             return@Scaffold
         }
         LazyVerticalGrid(
@@ -107,7 +102,12 @@ private fun LazyGridScope.recipeSection(
 ) {
     item(key = title, contentType = "title", span = { GridItemSpan(maxLineSpan) }) { SectionTitle(title) }
     items(plans, key = { it.recipe.id }, contentType = { "recipe" }) { plan ->
-        RecipeCard(plan, state, onClick = dropUnlessResumed { onOpenRecipe(plan.recipe.id, plan.servings) })
+        RecipeCard(
+            plan = plan,
+            pantry = state.pantry,
+            people = state.people,
+            onClick = dropUnlessResumed { onOpenRecipe(plan.recipe.id, plan.servings) },
+        )
     }
 }
 
@@ -148,54 +148,31 @@ private fun Summary(course: MealCourse?) {
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun RecipeCard(plan: RecipePlan, state: RecipesUiState, onClick: () -> Unit) {
-    AppCard(onClick = onClick) {
-        Text(plan.recipe.name, style = AppTheme.typography.h3, color = AppTheme.colors.onSurface)
-        Text(
-            when {
-                !plan.canCook -> minutesText(plan)
-                plan.servings < state.people -> "${minutesText(plan)} · 재료가 ${plan.servings}인분만큼 있어요"
-                else -> "${minutesText(plan)} · ${plan.servings}인분"
-            },
-            style = AppTheme.typography.body2,
-            color = AppTheme.colors.secondaryText,
-        )
-        Spacer(Modifier.height(AppTheme.spacing.tiny))
-        Text(plan.recipe.description, style = AppTheme.typography.body2, color = AppTheme.colors.onSurface)
-        Spacer(Modifier.height(AppTheme.spacing.small))
-        FlowRow(
-            horizontalArrangement = Arrangement.spacedBy(AppTheme.spacing.small),
-            verticalArrangement = Arrangement.spacedBy(AppTheme.spacing.small),
-        ) {
-            if (plan.canCook) {
-                Tag("가진 재료의 ${usedPercent(plan, state.pantry)}% 사용")
-                plan.usedUp.forEach { Tag("${it.name} 다 써요", emphasized = true) }
-            } else {
-                plan.shortages.forEach { Tag("${it.name} ${it.missingGrams}g 더 필요") }
-            }
-        }
-    }
-}
-
-@Composable
-private fun NoRecipes(onBack: () -> Unit, modifier: Modifier) {
+private fun NoRecipes(pantryEmpty: Boolean, onAddIngredients: () -> Unit, modifier: Modifier) {
     Column(
         modifier = modifier.fillMaxSize().padding(AppTheme.spacing.large),
         verticalArrangement = Arrangement.spacedBy(AppTheme.spacing.normal, Alignment.CenterVertically),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Text(
-            "이 재료로 만들 레시피를 찾지 못했어요",
+            if (pantryEmpty) "아직 넣은 재료가 없어요" else "이 재료로 만들 레시피를 찾지 못했어요",
             style = AppTheme.typography.h3,
             color = AppTheme.colors.onBackground,
         )
         Text(
-            "감자, 양파, 달걀 같은 기본 재료를 더 넣어보세요.",
+            if (pantryEmpty) {
+                "재료를 넣으면 만들 수 있는 레시피를 찾아드려요."
+            } else {
+                "감자, 양파, 달걀 같은 기본 재료를 더 넣어보세요."
+            },
             style = AppTheme.typography.body1,
             color = AppTheme.colors.secondaryText,
         )
-        PillButton("재료 더 넣기", onClick = dropUnlessResumed(block = onBack), modifier = Modifier.fillMaxWidth())
+        PillButton(
+            text = if (pantryEmpty) "재료 넣기" else "재료 더 넣기",
+            onClick = dropUnlessResumed(block = onAddIngredients),
+            modifier = Modifier.fillMaxWidth(),
+        )
     }
 }
