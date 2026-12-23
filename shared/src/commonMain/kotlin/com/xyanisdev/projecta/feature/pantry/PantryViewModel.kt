@@ -12,8 +12,12 @@ import kotlinx.coroutines.flow.asStateFlow
 
 enum class InputError(val message: String) {
     BlankName("재료 이름을 입력해 주세요"),
+    DuplicateName("이미 목록에 있는 재료예요"),
     InvalidGrams("1g부터 20,000g 사이로 입력해 주세요"),
-    TooMuchInTotal("원래 있던 것과 합쳐서 20,000g을 넘을 수 없어요"),
+    TooMuchInTotal("원래 있던 것과 합쳐서 20,000g을 넘을 수 없어요");
+
+    /** 무게가 아니라 이름 칸의 오류인지. */
+    val isAboutName: Boolean get() = this == BlankName || this == DuplicateName
 }
 
 sealed interface AddResult {
@@ -45,11 +49,15 @@ class PantryViewModel(private val pantry: PantryRepository) : ViewModel() {
         )
     }
 
-    /** @return 저장했으면 true. 무게가 올바르지 않으면 바꾸지 않는다. */
-    fun setGrams(name: String, gramsInput: String): Boolean {
-        val grams = parseGrams(gramsInput) ?: return false
-        pantry.setGrams(name, grams)
-        return true
+    /** 목록에서의 자리는 그대로 두고 이름과 무게를 바꾼다. 다른 재료와 이름이 겹치면 바꾸지 않는다. */
+    fun edit(oldName: String, nameInput: String, gramsInput: String): AddResult {
+        val name = IngredientCatalog.canonicalName(nameInput)
+        if (name.isEmpty()) return AddResult.Failed(InputError.BlankName)
+        if (name != oldName && items.value.any { it.name == name }) return AddResult.Failed(InputError.DuplicateName)
+        val grams = parseGrams(gramsInput) ?: return AddResult.Failed(InputError.InvalidGrams)
+        val edited = PantryItem(name, grams)
+        pantry.replaceAll(items.value.map { if (it.name == oldName) edited else it })
+        return AddResult.Added(edited, merged = false, known = IngredientCatalog.find(name) != null)
     }
 
     fun remove(item: PantryItem) {
