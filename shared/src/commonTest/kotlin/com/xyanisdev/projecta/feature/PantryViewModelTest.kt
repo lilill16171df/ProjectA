@@ -7,7 +7,6 @@ import com.xyanisdev.projecta.feature.pantry.InputError
 import com.xyanisdev.projecta.feature.pantry.PantryViewModel
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 class PantryViewModelTest {
@@ -53,10 +52,21 @@ class PantryViewModelTest {
     }
 
     @Test
-    fun `무게 수정은 올바른 값만 저장한다`() {
-        viewModel.add("감자", "100")
-        assertFalse(viewModel.setGrams("감자", "0"))
-        assertTrue(viewModel.setGrams("감자", "80"))
-        assertEquals(80, viewModel.items.value.single().grams)
+    fun `수정은 올바른 값만 저장한다`() {
+        listOf("양파", "감자").forEach { viewModel.add(it, "100") }
+        val before = viewModel.items.value
+        assertEquals(AddResult.Failed(InputError.InvalidGrams), viewModel.edit("감자", "감자", "0"))
+        assertEquals(AddResult.Failed(InputError.BlankName), viewModel.edit("감자", " ", "80"))
+        assertEquals(AddResult.Failed(InputError.DuplicateName), viewModel.edit("감자", "양파", "80"))
+        assertEquals(before, viewModel.items.value)
+    }
+
+    @Test
+    fun `이름과 무게를 수정해도 자리는 그대로다`() {
+        listOf("양파", "감자").forEach { viewModel.add(it, "100") }
+        viewModel.edit("감자", "감자", "80")
+        assertEquals(PantryItem("감자", 80), viewModel.items.value.first())
+        viewModel.edit("감자", "계란", "50")
+        assertEquals(listOf(PantryItem("달걀", 50), PantryItem("양파", 100)), viewModel.items.value)
     }
 }

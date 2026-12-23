@@ -12,6 +12,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTextReplacement
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.xyanisdev.projecta.data.PantryRepository
 import com.xyanisdev.projecta.domain.PantryItem
@@ -36,9 +37,10 @@ class CookingFlowTest {
     }
 
     private fun addIngredient(name: String, grams: String) {
+        rule.onNodeWithText("재료 추가").performClick()
         rule.onNode(hasSetTextAction() and hasText("재료 이름")).performTextInput(name)
         rule.onNode(hasSetTextAction() and hasText("무게")).performTextInput(grams)
-        rule.onNodeWithText("재료 추가").performScrollTo().performClick()
+        rule.onNodeWithText("추가하기").performScrollTo().performClick()
         rule.waitForIdle()
     }
 
@@ -75,6 +77,19 @@ class CookingFlowTest {
         rule.onNodeWithText("되돌리고 남은 양 고치기").performClick()
         rule.waitForIdle()
         assertEquals(300, pantry.items.value.single().grams)
+    }
+
+    @Test
+    fun editExpandsInsideRowAndSaves() {
+        rule.runOnUiThread { pantry.add("감자", 200) }
+        rule.onNodeWithText("수정").performClick()
+        rule.onNode(hasSetTextAction() and hasText("무게")).performTextReplacement("150")
+        recreate()
+        rule.onNode(hasSetTextAction() and hasText("150")).assertIsDisplayed()
+        rule.onNodeWithText("저장").performScrollTo().performClick()
+        rule.waitForIdle()
+        assertEquals(PantryItem("감자", 150), pantry.items.value.single())
+        rule.onNodeWithText("저장").assertDoesNotExist()
     }
 
     @Test
