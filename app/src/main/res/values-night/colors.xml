@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Compose가 그려지기 전 배경. Theme.kt의 DarkColorScheme.background와 맞춘다. -->
+    <color name="window_background">#FF101714</color>
+</resources>
