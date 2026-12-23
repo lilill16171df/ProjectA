@@ -18,7 +18,7 @@ data class RecipesUiState(val pantry: List<PantryItem>, val people: Int, val sug
 class RecipesViewModel(
     pantry: PantryRepository,
     private val recipes: RecipeRepository,
-    private val settings: MealSettings,
+    settings: MealSettings,
 ) : ViewModel() {
     val uiState: StateFlow<RecipesUiState> = combine(pantry.items, settings.people, ::toUiState)
         .stateIn(
@@ -26,8 +26,6 @@ class RecipesViewModel(
             SharingStarted.WhileSubscribed(5_000),
             toUiState(pantry.items.value, settings.people.value),
         )
-
-    fun changePeople(delta: Int) = settings.changePeople(delta)
 
     private fun toUiState(items: List<PantryItem>, people: Int) =
         RecipesUiState(items, people, suggestRecipes(recipes.recipes, items, people))
