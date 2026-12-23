@@ -48,4 +48,9 @@ value class ProjectAColors internal constructor(private val scheme: ColorScheme)
     val error: Color get() = scheme.error
     val success: Color get() = if (isDark) Color(0xFF82D1AE) else GreenAccent
     val warning: Color get() = WarningYellow
+
+    // 태그와 칩 배경
+    val highlight: Color get() = scheme.primaryContainer
+    val onHighlight: Color get() = scheme.onPrimaryContainer
+    val muted: Color get() = scheme.surfaceContainerHigh
 }
