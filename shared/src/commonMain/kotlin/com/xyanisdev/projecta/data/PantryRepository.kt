@@ -1,6 +1,5 @@
 package com.xyanisdev.projecta.data
 
-import com.xyanisdev.projecta.domain.IngredientUse
 import com.xyanisdev.projecta.domain.PantryItem
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -14,7 +13,12 @@ interface PantryRepository {
     fun add(name: String, grams: Int)
     fun setGrams(name: String, grams: Int)
     fun remove(name: String)
-    fun consume(uses: List<IngredientUse>)
+
+    /** 요리하고 남은 무게로 바꾼다. 0g이면 목록에서 뺀다. */
+    fun applyLeftovers(leftovers: Map<String, Int>)
+
+    /** 되돌리기용. 목록을 순서까지 그대로 바꾼다. */
+    fun replaceAll(items: List<PantryItem>)
 }
 
 /** 앱을 종료하면 사라지는 MOCK 저장소. */
@@ -36,10 +40,13 @@ class InMemoryPantryRepository : PantryRepository {
 
     override fun remove(name: String) = _items.update { items -> items.filter { it.name != name } }
 
-    override fun consume(uses: List<IngredientUse>) = _items.update { items ->
-        val used = uses.associate { it.name to it.useGrams }
+    override fun applyLeftovers(leftovers: Map<String, Int>) = _items.update { items ->
         items
-            .map { it.copy(grams = it.grams - (used[it.name] ?: 0)) }
+            .map { it.copy(grams = leftovers[it.name] ?: it.grams) }
             .filter { it.grams > 0 }
+    }
+
+    override fun replaceAll(items: List<PantryItem>) {
+        _items.value = items
     }
 }

@@ -6,6 +6,7 @@ import com.xyanisdev.projecta.data.PantryRepository
 import com.xyanisdev.projecta.data.RecipeRepository
 import com.xyanisdev.projecta.domain.PantryItem
 import com.xyanisdev.projecta.domain.RecipePlan
+import com.xyanisdev.projecta.domain.betterServings
 import com.xyanisdev.projecta.domain.maxServings
 import com.xyanisdev.projecta.domain.planRecipe
 import com.xyanisdev.projecta.navigation.RecipeDetailRoute
@@ -16,7 +17,12 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 
-data class RecipeDetailUiState(val plan: RecipePlan, val maxServings: Int)
+data class RecipeDetailUiState(
+    val plan: RecipePlan,
+    val maxServings: Int,
+    /** 재료를 더 여러 가지 비우는 다른 인분. */
+    val better: RecipePlan?,
+)
 
 class RecipeDetailViewModel(
     route: RecipeDetailRoute,
@@ -42,6 +48,7 @@ class RecipeDetailViewModel(
     private fun toUiState(items: List<PantryItem>, servings: Int): RecipeDetailUiState? {
         recipe ?: return null
         val max = maxServings(recipe, items)
-        return RecipeDetailUiState(planRecipe(recipe, items, servings.coerceIn(1, max.coerceAtLeast(1))), max)
+        val plan = planRecipe(recipe, items, servings.coerceIn(1, max.coerceAtLeast(1)))
+        return RecipeDetailUiState(plan, max, betterServings(plan, items))
     }
 }

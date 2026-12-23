@@ -2,6 +2,7 @@ package com.xyanisdev.projecta.feature.pantry
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -27,6 +28,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
@@ -34,6 +36,7 @@ import androidx.compose.material3.SuggestionChip
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -54,6 +57,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.dropUnlessResumed
 import com.xyanisdev.projecta.data.IngredientCatalog
+import com.xyanisdev.projecta.domain.MAX_GRAMS
 import com.xyanisdev.projecta.domain.PantryItem
 import com.xyanisdev.projecta.ui.component.AppCard
 import com.xyanisdev.projecta.ui.component.AppIcons
@@ -78,6 +82,17 @@ fun PantryScreen(viewModel: PantryViewModel, onShowRecipes: () -> Unit) {
             snackbar.currentSnackbarData?.dismiss()
             snackbar.showSnackbar(message)
         }
+    }
+
+    val lastRemoved by viewModel.lastRemoved.collectAsState()
+    LaunchedEffect(lastRemoved) {
+        val removed = lastRemoved ?: return@LaunchedEffect
+        val result = snackbar.showSnackbar(
+            message = "${removed.item.name} 삭제함",
+            actionLabel = "되돌리기",
+            duration = SnackbarDuration.Long,
+        )
+        if (result == SnackbarResult.ActionPerformed) viewModel.undoRemove() else viewModel.forgetRemoved()
     }
 
     // 키보드가 올라오면 좁은 화면에서 입력칸이 보이도록 하단 버튼을 숨긴다.
@@ -155,17 +170,7 @@ fun PantryScreen(viewModel: PantryViewModel, onShowRecipes: () -> Unit) {
                     PantryRow(
                         item = item,
                         onEdit = { editingName = item.name },
-                        onRemove = {
-                            viewModel.remove(item)
-                            scope.launch {
-                                snackbar.currentSnackbarData?.dismiss()
-                                val result = snackbar.showSnackbar(
-                                    message = "${item.name} 삭제함",
-                                    actionLabel = "되돌리기",
-                                )
-                                if (result == SnackbarResult.ActionPerformed) viewModel.undoRemove(item)
-                            }
-                        },
+                        onRemove = { viewModel.remove(item) },
                         modifier = Modifier.animateItem(),
                     )
                 }
@@ -191,7 +196,7 @@ private fun IngredientForm(pantrySize: Int, onAdd: (name: String, grams: String)
     var error by remember(pantrySize) { mutableStateOf<InputError?>(null) }
     val nameFocus = remember { FocusRequester() }
     val gramsFocus = remember { FocusRequester() }
-    val matched = remember(name) { IngredientCatalog.find(name) }
+    val matchedPiece = remember(name) { IngredientCatalog.pieceFor(name) }
     val suggestions = remember(name) {
         IngredientCatalog.search(name).filter { it.name != name.trim() }
     }
@@ -212,69 +217,90 @@ private fun IngredientForm(pantrySize: Int, onAdd: (name: String, grams: String)
     }
 
     AppCard {
-        OutlinedTextField(
-            value = name,
-            onValueChange = {
-                name = it.take(20)
-                if (error == InputError.BlankName) error = null
-            },
-            modifier = Modifier.fillMaxWidth().focusRequester(nameFocus),
-            label = { Text("재료 이름") },
-            placeholder = { Text("예: 감자") },
-            singleLine = true,
-            isError = error == InputError.BlankName,
-            supportingText = error?.takeIf { it == InputError.BlankName }?.let { { Text(it.message) } },
-            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
-            keyboardActions = KeyboardActions(onNext = { gramsFocus.requestFocus() }),
-        )
-        if (suggestions.isNotEmpty()) {
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(AppTheme.spacing.small)) {
-                suggestions.forEach { suggestion ->
-                    SuggestionChip(
-                        onClick = {
-                            name = suggestion.name
-                            gramsFocus.requestFocus()
-                        },
-                        label = { Text(suggestion.name) },
-                        shape = PillShape,
-                    )
-                }
+        val nameField: @Composable (Modifier) -> Unit = { fieldModifier ->
+            Column(fieldModifier) {
+                OutlinedTextField(
+                    value = name,
+                    onValueChange = {
+                        name = it.take(20)
+                        if (error == InputError.BlankName) error = null
+                    },
+                    modifier = Modifier.fillMaxWidth().focusRequester(nameFocus),
+                    label = { Text("재료 이름") },
+                    placeholder = { Text("예: 감자") },
+                    singleLine = true,
+                    isError = error == InputError.BlankName,
+                    supportingText = error?.takeIf { it == InputError.BlankName }?.let { { Text(it.message) } },
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
+                    keyboardActions = KeyboardActions(onNext = { gramsFocus.requestFocus() }),
+                )
+                if (suggestions.isNotEmpty()) {
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(AppTheme.spacing.small)) {
+                        suggestions.forEach { suggestion ->
+                            SuggestionChip(
+                                onClick = {
+                                    name = suggestion.name
+                                    gramsFocus.requestFocus()
+                                },
+                                label = { Text(suggestion.name) },
+                                shape = PillShape,
+                            )
+                        }
+                    }
             }
         }
-        Spacer(Modifier.height(AppTheme.spacing.small))
-        OutlinedTextField(
-            value = grams,
-            onValueChange = { input ->
-                grams = input.filter { it in '0'..'9' }.take(5)
-                if (error == InputError.InvalidGrams) error = null
-            },
-            modifier = Modifier.fillMaxWidth().focusRequester(gramsFocus),
-            label = { Text("무게") },
-            suffix = { Text("g") },
-            singleLine = true,
-            isError = error == InputError.InvalidGrams,
-            supportingText = error?.takeIf { it == InputError.InvalidGrams }?.let { { Text(it.message) } },
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
-            keyboardActions = KeyboardActions(onDone = { submit() }),
-        )
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(AppTheme.spacing.small)) {
-            fun addGrams(amount: Int) {
-                grams = ((grams.toIntOrNull() ?: 0) + amount).coerceAtMost(MAX_GRAMS).toString()
-                if (error == InputError.InvalidGrams) error = null
-            }
-            matched?.piece?.let { piece ->
-                SuggestionChip(
-                    onClick = { addGrams(piece.grams) },
-                    label = { Text("+1${piece.unit} (약 ${piece.grams}g)") },
-                    shape = PillShape,
+        }
+        val weightField: @Composable (Modifier) -> Unit = { fieldModifier ->
+            Column(fieldModifier) {
+                OutlinedTextField(
+                    value = grams,
+                    onValueChange = { input ->
+                        grams = input.filter { it in '0'..'9' }.take(5)
+                        if ((error != null && error != InputError.BlankName)) error = null
+                    },
+                    modifier = Modifier.fillMaxWidth().focusRequester(gramsFocus),
+                    label = { Text("무게") },
+                    suffix = { Text("g") },
+                    singleLine = true,
+                    isError = (error != null && error != InputError.BlankName),
+                    supportingText = error?.takeIf { it != InputError.BlankName }?.let { { Text(it.message) } },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
+                    keyboardActions = KeyboardActions(onDone = { submit() }),
                 )
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(AppTheme.spacing.small)) {
+                    fun addGrams(amount: Int) {
+                        grams = ((grams.toIntOrNull() ?: 0) + amount).coerceAtMost(MAX_GRAMS).toString()
+                        if ((error != null && error != InputError.BlankName)) error = null
+                    }
+                    matchedPiece?.let { piece ->
+                        SuggestionChip(
+                            onClick = { addGrams(piece.grams) },
+                            label = { Text("+1${piece.unit} (약 ${piece.grams}g)") },
+                            shape = PillShape,
+                        )
+                    }
+                    listOf(10, 100).forEach { amount ->
+                        SuggestionChip(
+                            onClick = { addGrams(amount) },
+                            label = { Text("+${amount}g") },
+                            shape = PillShape,
+                        )
+                    }
             }
-            listOf(10, 100).forEach { amount ->
-                SuggestionChip(
-                    onClick = { addGrams(amount) },
-                    label = { Text("+${amount}g") },
-                    shape = PillShape,
-                )
+        }
+        }
+        // 가로 화면에서는 나란히 두어 추가 버튼까지 한눈에 보이게 한다.
+        BoxWithConstraints {
+            if (maxWidth >= 560.dp) {
+                Row(horizontalArrangement = Arrangement.spacedBy(AppTheme.spacing.normal)) {
+                    nameField(Modifier.weight(1f))
+                    weightField(Modifier.weight(1f))
+                }
+            } else {
+                Column(verticalArrangement = Arrangement.spacedBy(AppTheme.spacing.small)) {
+                    nameField(Modifier.fillMaxWidth())
+                    weightField(Modifier.fillMaxWidth())
+                }
             }
         }
         Spacer(Modifier.height(AppTheme.spacing.small))

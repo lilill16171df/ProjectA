@@ -2,6 +2,7 @@ package com.xyanisdev.projecta.feature
 
 import com.xyanisdev.projecta.data.InMemoryPantryRepository
 import com.xyanisdev.projecta.data.MockRecipeRepository
+import com.xyanisdev.projecta.feature.cooking.CookingStage
 import com.xyanisdev.projecta.feature.cooking.CookingViewModel
 import com.xyanisdev.projecta.navigation.CookingRoute
 import kotlin.test.AfterTest
@@ -43,15 +44,32 @@ class CookingViewModelTest {
         viewModel.previous()
         assertEquals(0, viewModel.uiState.value.stepIndex)
         repeat(5) { viewModel.next() }
-        assertEquals(1, viewModel.uiState.value.stepIndex)
+        assertEquals(1, viewModel.uiState.value.stepIndex, "연타는 한 번만 넘긴다")
+        advanceTimeBy(600)
+        repeat(5) { viewModel.next() }
+        assertEquals(CookingStage.Review, viewModel.uiState.value.stage)
+        assertEquals(200, pantry.items.value.single().grams)
     }
 
     @Test
-    fun `완성을 여러 번 눌러도 재료는 한 번만 뺀다`() = runTest(dispatcher) {
+    fun `남은 양을 확인한 뒤에만 재료를 빼고 되돌릴 수 있다`() = runTest(dispatcher) {
         val viewModel = viewModel()
         viewModel.finish()
-        viewModel.finish()
+        assertEquals(200, pantry.items.value.single().grams, "확인 전에는 빼지 않는다")
+        viewModel.next()
+        advanceTimeBy(600)
+        viewModel.next()
+        repeat(2) { viewModel.finish() }
         assertEquals(50, pantry.items.value.single().grams)
+        viewModel.undoFinish()
+        assertTrue(viewModel.uiState.value.timers.getValue(0).isUntouched, "되돌려도 타이머는 남는다")
+        assertEquals(200, pantry.items.value.single().grams)
+        viewModel.setLeftover("오이", "")
+        viewModel.finish()
+        assertEquals(200, pantry.items.value.single().grams, "빈 값은 반영하지 않는다")
+        viewModel.setLeftover("오이", "0")
+        viewModel.finish()
+        assertTrue(pantry.items.value.isEmpty())
     }
 
     @Test
@@ -75,7 +93,9 @@ class CookingViewModelTest {
         val viewModel = viewModel()
         viewModel.toggleTimer(0)
         advanceTimeBy(301_000)
+        assertTrue(viewModel.uiState.value.isAlerting)
         viewModel.addMinute(0)
+        assertFalse(viewModel.uiState.value.isAlerting)
         assertTrue(viewModel.uiState.value.timers.getValue(0).isRunning)
         advanceTimeBy(61_000)
         assertTrue(viewModel.uiState.value.timers.getValue(0).isDone)

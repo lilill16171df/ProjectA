@@ -7,6 +7,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -26,6 +27,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.OutlinedIconButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -37,9 +39,12 @@ import androidx.compose.ui.draw.dropShadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.shadow.Shadow
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.DpOffset
@@ -94,7 +99,11 @@ fun PillButton(
             },
         enabled = enabled,
         shape = PillShape,
-        colors = ButtonDefaults.buttonColors(containerColor = container, contentColor = content),
+        colors = ButtonDefaults.buttonColors(
+            containerColor = container,
+            contentColor = content,
+            disabledContainerColor = if (border != null) Color.Transparent else Color.Unspecified,
+        ),
         border = border,
         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 7.dp),
         interactionSource = interaction,
@@ -162,12 +171,74 @@ fun Tag(text: String, modifier: Modifier = Modifier, emphasized: Boolean = false
     )
 }
 
+/** 인원이나 인분을 고르는 - 숫자 + 줄. */
+@Composable
+fun CountStepper(
+    title: String,
+    description: String,
+    count: Int,
+    max: Int,
+    onChange: (delta: Int) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    AppCard(modifier) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(title, style = AppTheme.typography.button, color = AppTheme.colors.onSurface)
+                Text(description, style = AppTheme.typography.body2, color = AppTheme.colors.secondaryText)
+            }
+            OutlinedIconButton(onClick = { onChange(-1) }, enabled = count > 1) {
+                Icon(AppIcons.Minus, contentDescription = "$title 줄이기")
+            }
+            Text(
+                "$count",
+                modifier = Modifier
+                    .padding(horizontal = AppTheme.spacing.normal)
+                    .semantics { liveRegion = LiveRegionMode.Polite },
+                style = AppTheme.typography.button,
+                color = AppTheme.colors.onSurface,
+            )
+            OutlinedIconButton(onClick = { onChange(1) }, enabled = count < max) {
+                Icon(AppIcons.Plus, contentDescription = "$title 늘리기")
+            }
+        }
+    }
+}
+
+/** 이름과 양을 양 끝에 두는 줄. 스크린리더는 한 번에 읽는다. */
+@Composable
+fun AmountRow(
+    name: String,
+    amount: String,
+    modifier: Modifier = Modifier,
+    note: String? = null,
+    noteColor: Color = Color.Unspecified,
+    amountColor: Color = AppTheme.colors.onSurface,
+    amountStyle: TextStyle = AppTheme.typography.body2,
+) {
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(vertical = AppTheme.spacing.small)
+            .semantics(mergeDescendants = true) {},
+        horizontalArrangement = Arrangement.spacedBy(AppTheme.spacing.small),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(name, style = AppTheme.typography.body1, color = AppTheme.colors.onSurface)
+            if (note != null) Text(note, style = AppTheme.typography.caption, color = noteColor)
+        }
+        Text(amount, style = amountStyle, color = amountColor)
+    }
+}
+
 @Composable
 fun ScreenTopBar(
     title: String,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
     close: Boolean = false,
+    action: @Composable () -> Unit = {},
 ) {
     Row(
         modifier = modifier
@@ -193,6 +264,7 @@ fun ScreenTopBar(
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
+        action()
     }
 }
 

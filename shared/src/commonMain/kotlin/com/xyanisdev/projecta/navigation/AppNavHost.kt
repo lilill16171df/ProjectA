@@ -53,6 +53,7 @@ fun AppNavHost(modifier: Modifier = Modifier) {
                 RecipeDetailScreen(
                     viewModel = koinViewModel { parametersOf(route) },
                     onBack = ::back,
+                    onAddIngredients = ::backToPantry,
                     onStartCooking = { servings -> backStack.add(CookingRoute(route.recipeId, servings)) },
                 )
             }

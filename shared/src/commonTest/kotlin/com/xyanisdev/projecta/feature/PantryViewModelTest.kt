@@ -31,7 +31,25 @@ class PantryViewModelTest {
     @Test
     fun `합친 무게도 상한을 넘을 수 없다`() {
         viewModel.add("감자", "20000")
-        assertEquals(AddResult.Failed(InputError.InvalidGrams), viewModel.add("감자", "1"))
+        assertEquals(AddResult.Failed(InputError.TooMuchInTotal), viewModel.add("감자", "1"))
+    }
+
+    @Test
+    fun `삭제를 되돌리면 원래 자리로 돌아온다`() {
+        listOf("감자", "양파", "당근").forEach { viewModel.add(it, "100") }
+        val before = viewModel.items.value
+        viewModel.remove(before[1])
+        viewModel.undoRemove()
+        assertEquals(before, viewModel.items.value)
+    }
+
+    @Test
+    fun `되돌리기 전에 새로 넣은 재료는 덮어쓰지 않는다`() {
+        viewModel.add("감자", "100")
+        viewModel.remove(viewModel.items.value.single())
+        viewModel.add("감자", "30")
+        viewModel.undoRemove()
+        assertEquals(PantryItem("감자", 30), viewModel.items.value.single())
     }
 
     @Test
