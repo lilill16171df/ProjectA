@@ -1,6 +1,7 @@
 package com.xyanisdev.projecta
 
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
@@ -84,5 +85,27 @@ class CookingFlowTest {
         rule.onNodeWithText("되돌리기").performClick()
         rule.waitForIdle()
         assertEquals(PantryItem("감자", 200), pantry.items.value.single())
+    }
+
+    @Test
+    fun bookmarkedRecipeShowsInBookmarkTab() {
+        rule.runOnUiThread { pantry.add("오이", 300) }
+        rule.onNodeWithText("가능한 레시피").performClick()
+        rule.onAllNodesWithText("오이무침").onFirst().performScrollTo().performClick()
+        rule.onNodeWithContentDescription("북마크").performClick()
+        rule.onNodeWithContentDescription("북마크").assertIsOn()
+        rule.onNodeWithContentDescription("뒤로").performClick()
+        rule.onNodeWithText("북마크").performClick()
+        rule.onNodeWithText("북마크한 레시피").assertIsDisplayed()
+        rule.onNodeWithText("오이무침").assertIsDisplayed()
+
+        // 저장소는 테스트끼리 공유하므로 북마크를 풀어 둔다.
+        rule.onNodeWithText("오이무침").performClick()
+        rule.onNodeWithContentDescription("북마크").performClick()
+        rule.onNodeWithContentDescription("뒤로").performClick()
+        rule.onNodeWithText("아직 북마크한 레시피가 없어요").assertIsDisplayed()
+
+        rule.runOnUiThread { rule.activity.onBackPressedDispatcher.onBackPressed() }
+        rule.onNodeWithText("오늘은 뭘 비울까요?").assertIsDisplayed()
     }
 }
