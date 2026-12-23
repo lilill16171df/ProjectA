@@ -10,3 +10,4 @@ xcuserdata/
 .externalNativeBuild
 .cxx
 local.properties
+.claude/
