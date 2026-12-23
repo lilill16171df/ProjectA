@@ -1,7 +1,6 @@
 package com.xyanisdev.projecta.ui.theme
 
 import androidx.compose.foundation.isSystemInDarkTheme
-import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
@@ -79,19 +78,12 @@ private val LightColorScheme = lightColorScheme(
     surfaceContainerHighest = Color(0xFFE6E3DE)
 )
 
-/** 다이내믹 컬러를 지원하지 않는 플랫폼이나 OS 버전에서는 null을 반환한다. */
-@Composable
-internal expect fun dynamicColorSchemeOrNull(darkTheme: Boolean): ColorScheme?
-
 @Composable
 fun ProjectATheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
-    // 켜면 Android 12+에서 배경화면 색이 브랜드 색을 덮어쓴다.
-    dynamicColor: Boolean = false,
     content: @Composable () -> Unit
 ) {
-    val dynamicColorScheme = if (dynamicColor) dynamicColorSchemeOrNull(darkTheme) else null
-    val colorScheme = dynamicColorScheme ?: if (darkTheme) DarkColorScheme else LightColorScheme
+    val colorScheme = if (darkTheme) DarkColorScheme else LightColorScheme
 
     MaterialTheme(
         colorScheme = colorScheme,
