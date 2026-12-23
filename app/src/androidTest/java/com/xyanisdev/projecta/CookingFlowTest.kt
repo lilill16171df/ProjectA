@@ -57,7 +57,7 @@ class CookingFlowTest {
         rule.runOnUiThread { rule.activity.currentFocus?.clearFocus() }
         rule.waitUntil(5_000) { rule.onAllNodesWithText("이 재료로 레시피 찾기").fetchSemanticsNodes().isNotEmpty() }
         rule.onNodeWithText("이 재료로 레시피 찾기").performClick()
-        rule.onNodeWithText("남는 재료가 없어요.").assertIsDisplayed()
+        rule.onNodeWithText("추천 레시피").assertIsDisplayed()
         rule.onAllNodesWithText("오이무침").onFirst().performScrollTo().performClick()
         rule.onNodeWithText("2인분 요리 시작").performClick()
 
